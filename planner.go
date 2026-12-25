@@ -111,4 +111,11 @@ func PrintPlan(r *Report) {
 		fmt.Printf("  %d. %-16s x%-3d value=%d cost=%d risk=%d score=%d\n", i+1, a.Kind, a.Count, a.Value, a.Cost, a.Risk, s)
 	}
 	fmt.Printf("  plan score=%d\n", total)
+	// Monte-Carlo verification: sampled orderings under noisy rollouts.
+	mc, mcScore := PlanMC(r, 2000)
+	fmt.Printf("  MC best rollout=%.1f :", mcScore)
+	for _, a := range mc {
+		fmt.Printf(" %s", a.Kind)
+	}
+	fmt.Println()
 }

@@ -32,7 +32,7 @@ var (
 	stAI    = lipgloss.NewStyle().Foreground(cAccent).Bold(true)
 )
 
-const version = "0.2.0"
+const version = "0.4.0"
 
 type viewMode int
 

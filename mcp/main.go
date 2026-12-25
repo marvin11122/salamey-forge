@@ -314,6 +314,32 @@ func callTool(name string, params json.RawMessage) string {
 			return fmt.Sprintf("VM ERROR: %v\n%s", err, b)
 		}
 		return string(b)
+	case "salamey_diagnostics":
+		// LSP-style: compiler diagnostics for the project (go vet / tsc / pyright-ish)
+		var out strings.Builder
+		fmt.Fprintf(&out, "diagnostics for %s\n", root)
+		checks := []struct{ name, cmd string }{}
+		if fileExists(filepath.Join(root, "go.mod")) {
+			checks = append(checks, struct{ name, cmd string }{"go vet", "go vet ./... 2>&1 | head -100"})
+		}
+		if fileExists(filepath.Join(root, "package.json")) {
+			checks = append(checks, struct{ name, cmd string }{"tsc/build", "npx tsc --noEmit 2>&1 | head -100 || npm run build 2>&1 | head -100"})
+		}
+		if fileExists(filepath.Join(root, "pyproject.toml")) {
+			checks = append(checks, struct{ name, cmd string }{"python compile", "python3 -m compileall -q . 2>&1 | head -50; python3 -c \"import py_compile,glob,sys; [py_compile.compile(f,doraise=True) for f in glob.glob('**/*.py',recursive=True) if '.git' not in f]\" 2>&1 | head -100"})
+		}
+		if len(checks) == 0 {
+			checks = append(checks, struct{ name, cmd string }{"shell syntax", "find . -name '*.sh' -not -path './.git/*' -exec sh -n {} \\; 2>&1 | head -50; echo done"})
+		}
+		for _, c := range checks {
+			ctx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
+			cmd := exec.CommandContext(ctx, "sh", "-c", c.cmd)
+			cmd.Dir = root
+			b, _ := cmd.CombinedOutput()
+			cancel()
+			fmt.Fprintf(&out, "\n[%s]\n%s", c.name, b)
+		}
+		return out.String()
 	case "salamey_plan":
 		r := scan(root)
 		return r + "\n(plan: run `salamey-forge plan " + root + "` for beam-searched ordering)"
@@ -344,6 +370,7 @@ func toolsList() []any {
 		map[string]any{"name": "salamey_git_status", "description": "git status + recent log", "inputSchema": strArgSchema(map[string]any{"root": root}, nil)},
 		map[string]any{"name": "salamey_vm_run", "description": "Run SALAMEY VM bytecode assembler program (.svm source or file). VM: stack machine, 64KiB mem, syscalls PRINT/READFILE/SCAN/SHELL", "inputSchema": strArgSchema(map[string]any{"root": root, "source": s("inline .svm source"), "file": s("path to .svm file")}, nil)},
 		map[string]any{"name": "salamey_plan", "description": "Scan + beam-search fix plan", "inputSchema": strArgSchema(map[string]any{"root": root}, nil)},
+		map[string]any{"name": "salamey_diagnostics", "description": "LSP-style compiler diagnostics (go vet / tsc / python compile)", "inputSchema": strArgSchema(map[string]any{"root": root}, nil)},
 	}
 }
 
@@ -366,7 +393,7 @@ func main() {
 			send(Resp{"2.0", req.ID, map[string]any{
 				"protocolVersion": "2024-11-05",
 				"capabilities":    map[string]any{"tools": map[string]any{}},
-				"serverInfo":      map[string]any{"name": "salamey-forge-mcp", "version": "0.2.0"},
+				"serverInfo":      map[string]any{"name": "salamey-forge-mcp", "version": "0.4.0"},
 			}, nil})
 		case req.Method == "ping":
 			send(Resp{"2.0", req.ID, map[string]any{}, nil})
