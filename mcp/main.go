@@ -145,7 +145,6 @@ func callTool(name string, params json.RawMessage) string {
 	if json.Unmarshal(params, &p) != nil {
 		p.Name = name
 	}
-	root := strField(params, "root", ".")
 	if p.Arguments == nil {
 		// arguments may be nested differently; re-parse
 		var outer struct {
@@ -162,6 +161,8 @@ func callTool(name string, params json.RawMessage) string {
 		}
 		return strField(params, k, def)
 	}
+	// root MUST come from the parsed arguments (previous bug: always "." -> "/").
+	root := arg("root", ".")
 	if abs, err := filepath.Abs(root); err == nil {
 		root = abs
 	}
