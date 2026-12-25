@@ -52,3 +52,9 @@ go vet ./... && go test ./... && go build -o salamey-forge .
 ## License
 
 MIT
+
+## SALAMEY VM + Planner (v0.3)
+
+- **Own stack VM** (`vm.go`): assembler → bytecode, 1K stack, 64 KiB memory, 8 registers, flags, CALL/RET, syscalls PRINT/READFILE/SCAN/SHELL, step-limit + bounds checks. Try: `./salamey-forge vm run examples/fib.svm .`
+- **Planner** (`planner.go`): DeepMind-style beam search over fix-action sequences (value/cost/risk world-model heuristic, deterministic). `./salamey-forge plan .`
+- **MCP server** (`mcp/`): stdio JSON-RPC, 11 tools incl. `salamey_vm_run`, `salamey_plan`, `salamey_run_tests`. Register in opencode.jsonc under `mcp.servers.salamey-forge` with command `["/path/to/salamey-mcp"]` (keep `salamey-forge` binary next to it).

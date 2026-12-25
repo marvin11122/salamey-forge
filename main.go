@@ -46,6 +46,9 @@ func usage() {
 	fmt.Println("  salamey-forge scan [path]            deterministic repo scan (text)")
 	fmt.Println("  salamey-forge scan [path] --json     scan as JSON")
 	fmt.Println("  salamey-forge models                 list providers + key status")
+	fmt.Println("  salamey-forge vm run FILE.svm [root] run SALAMEY VM program")
+	fmt.Println("  salamey-forge vm asm                 print VM instruction set")
+	fmt.Println("  salamey-forge plan [path]            beam-searched fix plan")
 	fmt.Println("  salamey-forge version")
 	fmt.Println("\nEnv: OPENAI_API_KEY, ANTHROPIC_API_KEY, OPENROUTER_API_KEY, XAI_API_KEY, DEEPSEEK_API_KEY")
 	fmt.Println("     SALAMEY_PROVIDER, SALAMEY_MODEL, SALAMEY_BASE_URL, SALAMEY_API_KEY (OpenAI-compatible)")
@@ -56,9 +59,13 @@ func main() {
 	cmd := "tui"
 	root := "."
 	format := ""
+	if len(args) > 0 && args[0] == "vm" {
+		runVMCLI(args[1:])
+		return
+	}
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
-		case "scan", "models", "version", "--version", "-v", "help", "--help", "-h":
+		case "scan", "models", "plan", "version", "--version", "-v", "help", "--help", "-h":
 			cmd = args[i]
 		case "--json":
 			format = "json"
@@ -88,6 +95,14 @@ func main() {
 			}
 			fmt.Printf("%-22s %-42s %-28s %s\n", pr.Name, pr.BaseURL, pr.APIKey, st)
 		}
+		return
+	case "plan":
+		r, err := scanRepo(root)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			os.Exit(1)
+		}
+		PrintPlan(r)
 		return
 	case "scan":
 		r, err := scanRepo(root)
